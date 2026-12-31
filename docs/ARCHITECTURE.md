@@ -1,7 +1,7 @@
 # DW1UWP — Architecture Decision Record (ADR)
 
-**Status:** Phase 0 complete — **Decision: Option 1** (see §4). Phase 1 starts only after
-explicit user approval.
+**Status:** Phase 0 complete — **Decision: Option 1** (see §4). Phase 1 implementation is
+in progress; Windows CI and physical Xbox verification are still pending.
 **Date:** 2026-12-31
 **Decided by:** user, 2026-12-31 (Option 1; own code proprietary/no license; fully private project)
 **Target:** Digimon World 1 (PS1, US NTSC `SLUS-01032`, Redump raw 2352-byte BIN/CUE,
@@ -104,14 +104,18 @@ The following SCUWPP infrastructure is reused unchanged. SCUWPP itself is **not*
 
 ### 3.1 UWP shell & build (from SCUWPP PR #2 / `spike1` + `spike4`)
 
-- **Non-XAML C++/WinRT host**, MSVC `cl.exe /APPCONTAINER`,
-  `/DWINAPI_FAMILY=WINAPI_FAMILY_APP`, `/std:c++20`, linked against `WindowsApp.lib`
-  and the **App Container CRT** (`vcvarsall x64 uwp` → `msvcp140_app.dll` etc.).
+- **Phase 1 uses the simple Spike-1 code-only XAML/C++/WinRT activation host** for the
+  runtime smoke probe; the non-XAML SDL3 renderer remains a later graphics-phase task.
+  Both use MSVC `cl.exe /APPCONTAINER`, `/DWINAPI_FAMILY=WINAPI_FAMILY_APP`, `/std:c++20`,
+  `WindowsApp.lib` and the **App Container CRT** (`vcvarsall x64 uwp` →
+  `msvcp140_app.dll` etc.).
 - **`AppxManifest.xml` pattern**: `Identity` (own name/publisher),
   `TargetDeviceFamily Windows.Universal (Min 10.0.19041.0)`,
   `<PackageDependency Name="Microsoft.VCLibs.140.00" …>`,
   `<rescap:Capability Name="expandedResources" />` (+ `codeGeneration` only if a JIT is
-  ever needed — see W^X below), `privateNetworkClientServer` for the log sidecar.
+  ever needed — see W^X below). SCUWPP also used `privateNetworkClientServer` for its
+  optional LAN sidecar; DW1 Phase 1 intentionally omits that capability and uses only
+  the authenticated Device Portal pull from `LocalState`, with no broad listener.
 - **Dev Home `App type: Game`** for the 5120 MB memory governor (vs ~1 GB App Mode).
 - **GitHub Actions `windows-latest` build**: manual `workflow_dispatch` with
   `publish_release` (default `false`); PFX + password injected as Actions secrets
@@ -233,10 +237,11 @@ effort.
 
 ---
 
-## 6. Phases after approval (summary, not started)
+## 6. Phases after approval (summary)
 
-- **Phase 1:** Separate `DW1UWP` MSIX via `windows-latest` + `dw1-<shortsha>` +
-  `sc-console` profile + `DW1UWP-RUNTIME-OK` / `DW1UWP-FATAL: <reason>`.
+- **Phase 1 (implementation in progress):** Separate `DW1UWP` MSIX via `windows-latest` +
+  `dw1-<shortsha>` + `sc-console` profile + `DW1UWP-RUNTIME-OK` /
+  `DW1UWP-FATAL: <reason>`. Signing secrets, CI and Xbox evidence remain pending.
 - **Phase 2:** Provisioning `SLUS-01032` (2352-byte BIN/CUE) into `LocalState/discs/`,
   result JSON with frame counter, non-black brightness check, audio tick, RAM usage +
   `DW1UWP-BOOT-PASS`.
