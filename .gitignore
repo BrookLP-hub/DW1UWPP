@@ -1,0 +1,12 @@
+app/build/
+*.pfx
+*.p12
+*.cer
+*.msix
+*.appx
+*.iso
+*.bin
+*.cue
+*.rom
+*.key
+password.txt
