@@ -120,7 +120,7 @@ Result start(winrt::Windows::UI::Xaml::Controls::SwapChainPanel const& panel) {
             g_device.Get(), &desc, nullptr, g_swapchain.GetAddressOf()), "CreateSwapChainForComposition");
 
         ComPtr<ISwapChainPanelNative> panelNative;
-        check(winrt::get_abi(panel)->QueryInterface(IID_PPV_ARGS(&panelNative)),
+        check(reinterpret_cast<IUnknown*>(winrt::get_abi(panel))->QueryInterface(IID_PPV_ARGS(&panelNative)),
             "SwapChainPanel::QueryInterface(ISwapChainPanelNative)");
         check(panelNative->SetSwapChain(g_swapchain.Get()), "ISwapChainPanelNative::SetSwapChain");
 
