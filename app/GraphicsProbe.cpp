@@ -114,7 +114,7 @@ Result start(winrt::Windows::UI::Xaml::Controls::SwapChainPanel const& panel) {
         desc.BufferCount = 2;
         desc.Scaling = DXGI_SCALING_STRETCH;
         desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-        desc.AlphaMode = DXGI_ALPHA_MODE_OPAQUE;
+        desc.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
 
         check(factory->CreateSwapChainForComposition(
             g_device.Get(), &desc, nullptr, g_swapchain.GetAddressOf()), "CreateSwapChainForComposition");
