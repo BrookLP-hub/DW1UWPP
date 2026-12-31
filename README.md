@@ -6,13 +6,13 @@ US NTSC `SLUS-01032`. The current probe is game-code-free. The selected foundati
 `dw1-silicon`/`dw-vita` design, with original host code kept proprietary and
 private.
 
-## Phase 1 status
+## Current status
 
-The current app is a **runtime and hardware-graphics smoke probe**, not a game
-and not an emulator. It contains no disc image, extracted game data, recompiled
-game code, mods, or HD assets. It activates a 1920x1080 `SwapChainPanel`, creates
-a hardware-only D3D11 device and a composition swapchain, clears every frame to
-RGB `(32, 96, 160)`, and completes the first `Present` before runtime checks:
+The current app is a **runtime, hardware-graphics and local-disc smoke probe**, not
+a game and not an emulator. It contains no disc image, extracted game data,
+recompiled game code, mods, or HD assets. It activates a 1920x1080 `SwapChainPanel`,
+creates a hardware-only D3D11 device and a composition swapchain, clears every frame
+to RGB `(32, 96, 160)`, and completes the first `Present` before runtime checks:
 
 - hardware D3D11 device creation, with no WARP fallback;
 - composition swapchain creation and repeated `Present` with a frame counter;
@@ -20,24 +20,26 @@ RGB `(32, 96, 160)`, and completes the first `Present` before runtime checks:
 - local `SLUS-01032` BIN/CUE identity, CRC32, SHA-1 and ISO9660 boot-name checks;
 - memory information and the UWP memory limit;
 - `Windows.Gaming.Input.Gamepad` enumeration;
-- creation of the automation result file.
+- creation of the automation result file and disc-result JSON.
 
 - **[Inspected/Linux]** Sources, manifests, assets, workflow, and privacy rules were
   statically checked in the sandbox. Portable disc/hash tests pass normally and with
-  ASan/UBSan; the new UWP disc path still needs its own CI and Xbox evidence.
-- **[CI/Windows]** [Run 52917326653](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52917326653)
-  compiled, packed, signed, and published code commit `0452a35` as non-draft
-  release `dw1-0452a35`. All five published assets were downloaded again and
-  every `SHA256SUMS.txt` entry verified. Package version: `0.1.10.0`.
-- **[Xbox]** Homedroid selected `dw1-0452a35` automatically, installed and
-  launched it, and collected the result, log, and screenshot. The log records
-  hardware D3D11 feature level `0xb000`, a 1920x1080 composition swapchain, and
-  `PRESENT count=60` before app stop. The final result was
-  `DW1UWP-RUNTIME-OK memoryLimitMB=5120 gamepads=0 localState=PASS graphics=PASS presentCount=3`.
-- **[Xbox]** Device Portal saved
-  `/storage/emulated/0/XboxLogs/dw1/dw1-dw1-0452a35-1798699341580.png`; the previous
-  screenshot error `0x80070057` did not recur. The user visually confirmed a
-  completely solid blue image in RGB `(32, 96, 160)` on 2026-12-31.
+  ASan/UBSan.
+- **[CI/Windows]** [Run 52919340534](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52919340534)
+  passed portable tests and the MSVC x64/UWP build. Manual release run
+  [52919756451](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52919756451)
+  published commit `30b9257` as non-draft release `dw1-30b9257`, package `0.1.13.0`.
+  Every published asset and `SHA256SUMS.txt` entry was downloaded and verified.
+- **[Xbox]** Homedroid selected `dw1-30b9257` automatically, installed and launched
+  it, and collected the result, log, and screenshot. The log at
+  `/storage/emulated/0/XboxLogs/dw1/2026-12-31T07-10-56-993Z/dw1.log` records
+  `DW1UWP-DISC-OK bytes=381771936 sectors=162318 crc32=E6FDD00E`
+  `sha1=5611645da66183e30d11fb6c11a2784ff47e1fdb boot=SLUS_010.32`.
+- **[Xbox]** The final result was
+  `DW1UWP-RUNTIME-OK memoryLimitMB=5120 gamepads=0 localState=PASS disc=PASS graphics=PASS presentCount=801`.
+  The log reports 34 MB app memory usage. Device Portal saved
+  `/storage/emulated/0/XboxLogs/dw1/dw1-dw1-30b9257-1798701049350.png`; the previous
+  screenshot error `0x80070057` did not recur.
 - **[Xbox]** A VCLibs installation check returned `0x80073D02` because Dev Home
   had resources in use; the existing framework was reused and MSIX installation
   succeeded. Bounded update-retry handling remains open. No controller input,
@@ -125,10 +127,8 @@ After the sc-console DW1 profile is deployed, its endpoints are:
 The profile watches non-draft `dw1-<shortsha>` releases in
 `BrookLP-hub/DW1UWPP`, verifies asset SHA-256 digests, uses the shared FIFO
 Xbox lock, installs only the DW1UWP target, polls `dw1-result.txt`, and stores
-logs/screenshots under `/storage/emulated/0/XboxLogs/dw1/`. Because this
-repository is private, the phone needs a read-only GitHub token in
-`DW1_GITHUB_TOKEN` or `dw1GithubToken`; the token is never logged and is not
-forwarded to download redirect hosts. Normal mode uses a
+logs/screenshots under `/storage/emulated/0/XboxLogs/dw1/`. The current public,
+game-code-free profile needs no separate DW1 GitHub token. Normal mode uses a
 90-second budget with screenshots at 20/60 seconds; `boot` mode is reserved for
 Phase 2 and uses the 900-second budget.
 

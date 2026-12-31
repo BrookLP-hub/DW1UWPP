@@ -1,8 +1,9 @@
 # Option 1 — Engine vertical slice to the first real title frame
 
-**Status:** 2026-12-31, game-code-free foundation in progress. The hardware D3D11
-probe is complete on Xbox. This branch adds portable disc verification and the
-native integration recipe. It does **not** compile or package `dw_decomp` game code.
+**Status:** 2026-12-31, game-code-free foundation verified on Xbox. Hardware D3D11
+presentation and local disc verification are complete. This branch adds the portable
+disc verifier and native integration recipe. It does **not** compile or package
+`dw_decomp` game code.
 
 ## 1. Evidence already established
 
@@ -11,10 +12,19 @@ native integration recipe. It does **not** compile or package `dw_decomp` game c
   `PRESENT count=60`; the result included `graphics=PASS`.
 - **[Xbox]** Device Portal captured a PNG without the former `0x80070057` error.
   The user visually confirmed a completely solid RGB `(32, 96, 160)` image.
-- **[Inspected/Linux]** The new portable CRC32/SHA-1, CUE, raw-sector and ISO9660
+- **[Inspected/Linux]** The portable CRC32/SHA-1, CUE, raw-sector and ISO9660
   tests pass normally and with ASan/UBSan. Synthetic images contain no game data.
-- **[CI/Windows]** and **[Xbox]:** the new local disc-verification path is pending
-  until this branch has its own build and hardware run.
+- **[CI/Windows]** Runs `52919340534` and `52919756451` passed for commit
+  `30b925735d75b140719286c831a47d96368444a5`; non-draft release `dw1-30b9257`
+  contains package `0.1.13.0`, MSIX SHA-256
+  `237cdd98f339f9aaf75bab7092610eccf8ff000cf04d21545c3daedc187b2596`.
+- **[Xbox]** Homedroid automatically installed and ran `dw1-30b9257` at
+  2026-12-31T07:10:57Z. `/storage/emulated/0/XboxLogs/dw1/2026-12-31T07-10-56-993Z/dw1.log`
+  records `DW1UWP-DISC-OK bytes=381771936 sectors=162318 crc32=E6FDD00E`
+  `sha1=5611645da66183e30d11fb6c11a2784ff47e1fdb boot=SLUS_010.32`, followed by
+  `DW1UWP-RUNTIME-OK memoryLimitMB=5120 gamepads=0 localState=PASS disc=PASS graphics=PASS presentCount=801`.
+  The same log reports 34 MB app memory usage and a captured screenshot without
+  `0x80070057`.
 
 ## 2. Current game-code-free slice
 

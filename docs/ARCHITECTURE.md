@@ -1,8 +1,10 @@
 # DW1UWP — Architecture Decision Record (ADR)
 
 **Status:** Phase 0 complete — **Decision: Option 1** (see §4). Phase 1 runtime and
-hardware-graphics verification is complete on Xbox. Phase 2 local disc verification and
-the Option-1 engine vertical slice are in progress; see [ENGINE_BOOT.md](ENGINE_BOOT.md).
+hardware-graphics verification is complete on Xbox. Phase 2 local disc identity,
+CRC32/SHA-1 and ISO9660 boot-name verification is complete on Xbox; the Option-1
+engine vertical slice is stopped at the mandatory privacy gate. See
+[ENGINE_BOOT.md](ENGINE_BOOT.md).
 **Date:** 2026-12-31
 **Decided by:** user, 2026-12-31 (Option 1; own code proprietary/no license; fully private project)
 **Target:** Digimon World 1 (PS1, US NTSC `SLUS-01032`, Redump raw 2352-byte BIN/CUE,
@@ -247,9 +249,10 @@ effort.
   `DW1UWP-FATAL: <reason>`. Hardware D3D11 presentation and the Device Portal
   screenshot were verified on Xbox with `dw1-0452a35`.
 - **Phase 2 (in progress):** Provisioning `SLUS-01032` (2352-byte BIN/CUE) into
-  `LocalState/discs/` is complete. Local CRC32/SHA-1/ISO9660 verification is being
-  integrated; result JSON with frame counter, non-black brightness check, audio tick,
-  RAM usage + `DW1UWP-BOOT-PASS` remains.
+  `LocalState/discs/` and local CRC32/SHA-1/ISO9660 verification are complete on
+  Xbox with `dw1-30b9257`. Result-JSON collection in sc-console, non-black brightness
+  check, audio tick and `DW1UWP-BOOT-PASS` remain; RAM usage and frame counter are
+  already logged.
 - **Phase 3:** XInput, `OnSuspending` save flush, HDMI resolution, checklist for
   Brains-freeze/championships/digivolution + human visual check on Poco X6/TV.
 - **Phase 4:** Separate profiles Clean / Vice 2.2 / Maeson 1.09a / 1.5 (hash check,
