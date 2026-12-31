@@ -135,6 +135,7 @@ if (-not (Test-Path "$Gen\App.g.h") -or -not (Test-Path "$Gen\module.g.cpp")) {
 Write-Host '=== 4. Compile and link DW1UWP.exe ==='
 $Sources = @(
     "$App\App.cpp",
+    "$App\GraphicsProbe.cpp",
     "$App\Logger.cpp",
     "$App\RuntimeProbe.cpp",
     "$App\module.cpp"
@@ -169,6 +170,8 @@ $LinkArgs = @(
     '/APPCONTAINER',
     '/SUBSYSTEM:WINDOWS,6.02',
     'WindowsApp.lib',
+    'd3d11.lib',
+    'dxgi.lib',
     "/LIBPATH:$UmLib",
     "/LIBPATH:$UcrtLib"
 )

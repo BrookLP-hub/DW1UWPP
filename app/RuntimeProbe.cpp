@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RuntimeProbe.h"
+#include "GraphicsProbe.h"
 #include "Logger.h"
 
 #include <cstdio>
@@ -9,9 +10,10 @@
 namespace {
 
 std::string narrow(const std::wstring& w) {
-    const int n = ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string s((size_t)(n > 0 ? n - 1 : 0), '\0');
-    if (n > 0) ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, s.data(), n, nullptr, nullptr);
+    if (w.empty()) return {};
+    const int n = ::WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string s((size_t)(n > 0 ? n : 0), '\0');
+    if (n > 0) ::WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), s.data(), n, nullptr, nullptr);
     return s;
 }
 
@@ -89,7 +91,8 @@ bool probeLocalState(const std::wstring& localState) {
 
 namespace RuntimeProbe {
 
-void run(const std::wstring& localState, StatusHandler statusHandler) {
+void run(const std::wstring& localState, const GraphicsProbe::Result& graphics,
+         StatusHandler statusHandler) {
     std::wstring stateDir = localState;
     try {
         LOG("=== DW1UWP runtime probe start ===");
@@ -99,6 +102,13 @@ void run(const std::wstring& localState, StatusHandler statusHandler) {
             stateDir = std::wstring(winrt::Windows::Storage::ApplicationData::Current().LocalFolder().Path());
         }
         LOG("[fs] localState: %s", narrow(stateDir).c_str());
+        if (!graphics.ok) {
+            fail(stateDir, statusHandler,
+                 graphics.text.empty() ? "graphics initialization failed" : graphics.text);
+            return;
+        }
+        LOG("DW1UWP-STAGE graphics-pass presentCount=%llu",
+            (unsigned long long)graphics.presentCount);
         status(statusHandler, "DW1UWP: checking LocalState");
         if (!probeLocalState(stateDir)) {
             fail(stateDir, statusHandler, "LocalState write/read check failed");
@@ -130,8 +140,9 @@ void run(const std::wstring& localState, StatusHandler statusHandler) {
 
         char marker[512];
         std::snprintf(marker, sizeof(marker),
-                      "DW1UWP-RUNTIME-OK memoryLimitMB=%llu gamepads=%u localState=PASS",
-                      limit / (1024 * 1024), gamepadCount);
+                      "DW1UWP-RUNTIME-OK memoryLimitMB=%llu gamepads=%u localState=PASS graphics=PASS presentCount=%llu",
+                      limit / (1024 * 1024), gamepadCount,
+                      GraphicsProbe::presentCount());
         LOG("%s", marker);
         if (!writeResult(stateDir, marker)) {
             fail(stateDir, statusHandler, "could not write final result file");
