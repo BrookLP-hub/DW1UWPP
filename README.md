@@ -23,15 +23,23 @@ RGB `(32, 96, 160)`, and completes the first `Present` before runtime checks:
 
 - **[Inspected/Linux]** Sources, manifests, assets, workflow, and privacy rules were
   statically checked in the sandbox.
-- **[CI/Windows]** [Run 52895426611](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52895426611)
-  compiled, packed, and signed the previous text-only commit `266546a`; artifact
-  SHA-256 digests, the public CER/thumbprint, MSIX content, and signature presence
-  were verified. The new D3D11 path still needs its own Windows build.
-- **[Xbox]** Package `0.1.5.0` from `266546a` returned
-  `DW1UWP-RUNTIME-OK memoryLimitMB=5120 gamepads=0 localState=PASS`, but it had no
-  explicit D3D11/swapchain code and its screenshot failed with `0x80070057`.
-  The new hardware-graphics path has not yet been installed or verified on Xbox.
-  No input, audio, or gameplay has been verified.
+- **[CI/Windows]** [Run 52917326653](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52917326653)
+  compiled, packed, signed, and published code commit `0452a35` as non-draft
+  release `dw1-0452a35`. All five published assets were downloaded again and
+  every `SHA256SUMS.txt` entry verified. Package version: `0.1.10.0`.
+- **[Xbox]** Homedroid selected `dw1-0452a35` automatically, installed and
+  launched it, and collected the result, log, and screenshot. The log records
+  hardware D3D11 feature level `0xb000`, a 1920x1080 composition swapchain, and
+  `PRESENT count=60` before app stop. The final result was
+  `DW1UWP-RUNTIME-OK memoryLimitMB=5120 gamepads=0 localState=PASS graphics=PASS presentCount=3`.
+- **[Xbox]** Device Portal saved
+  `/storage/emulated/0/XboxLogs/dw1/dw1-dw1-0452a35-1798699341580.png`; the previous
+  screenshot error `0x80070057` did not recur. The user visually confirmed a
+  completely solid blue image in RGB `(32, 96, 160)` on 2026-12-31.
+- **[Xbox]** A VCLibs installation check returned `0x80073D02` because Dev Home
+  had resources in use; the existing framework was reused and MSIX installation
+  succeeded. Bounded update-retry handling remains open. No controller input,
+  audio, game code, or gameplay has been verified.
 
 A successful build, automation `ok=true`, or frame counter must never be
 described as proof that the game runs.
