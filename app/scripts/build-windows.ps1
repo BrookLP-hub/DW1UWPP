@@ -113,6 +113,7 @@ $CppWinRTArgs = @(
     '-reference', $SdkUnion,
     '-output', '.',
     '-component', $Stubs,
+    '-name', 'dw1uwp',
     '-prefix'
 )
 Write-Host "  cppwinrt args: $($CppWinRTArgs -join ' ')"
@@ -127,7 +128,9 @@ Write-Host '  Gen contents after cppwinrt:'
 Get-ChildItem $Gen -Recurse | ForEach-Object { Write-Host "    $($_.FullName.Substring($Gen.Length))" }
 Write-Host '  Stubs contents after cppwinrt:'
 Get-ChildItem $Stubs -Recurse | ForEach-Object { Write-Host "    $($_.FullName.Substring($Stubs.Length))" }
-if (-not (Test-Path "$Gen\dw1uwp.App.g.h")) { throw 'cppwinrt produced no dw1uwp.App.g.h (see Gen and Stubs contents above)' }
+if (-not (Test-Path "$Gen\App.g.h") -or -not (Test-Path "$Gen\module.g.cpp")) {
+    throw 'cppwinrt produced no App.g.h or module.g.cpp (see Gen and Stubs contents above)'
+}
 
 Write-Host '=== 4. Compile and link DW1UWP.exe ==='
 $Sources = @(

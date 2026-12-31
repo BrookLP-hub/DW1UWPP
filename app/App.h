@@ -1,6 +1,6 @@
 #pragma once
 
-#include "dw1uwp.App.g.h"
+#include "App.g.h"
 #include "pch.h"
 
 namespace winrt::dw1uwp::implementation {
