@@ -219,21 +219,39 @@ $BuildInfo = $BuildInfo | ForEach-Object { if ($_ -eq 'assetScan=PENDING') { 'as
 Set-Content -Path $BuildInfoPath -Value $BuildInfo
 Get-ChildItem $Layout | Select-Object Name, Length
 
-Write-Host '=== 6. Pack and sign ==='
+Write-Host '=== 6. Pack and sign with an ephemeral non-exportable certificate ==='
 $MsixPath = Join-Path $BuildRoot "$Name.msix"
 & $MakeAppx pack /d $Layout /p $MsixPath
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed with exit $LASTEXITCODE" }
-$PfxPath = $env:DW1UWP_PFX_PATH
-$PfxPassword = $env:DW1UWP_PFX_PASSWORD
-if ([string]::IsNullOrWhiteSpace($PfxPath)) { throw 'DW1UWP_PFX_PATH is required.' }
-if ([string]::IsNullOrEmpty($PfxPassword)) { throw 'DW1UWP_PFX_PASSWORD is required.' }
-if (-not (Test-Path $PfxPath)) { throw "Signing certificate not found at $PfxPath" }
-& $SignTool sign /fd SHA256 /a /f $PfxPath /p $PfxPassword $MsixPath
-if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit $LASTEXITCODE" }
-$Certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($PfxPath, $PfxPassword)
-$CerPath = Join-Path $BuildRoot 'DW1UWP-dev.cer'
-[IO.File]::WriteAllBytes($CerPath, $Certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
-$Certificate.Dispose()
+$Certificate = $null
+try {
+    $Certificate = New-SelfSignedCertificate -Type Custom -Subject 'CN=DW1UWP Dev' `
+        -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 `
+        -KeyUsage DigitalSignature -KeyExportPolicy NonExportable `
+        -NotAfter (Get-Date).AddDays(7) `
+        -FriendlyName 'DW1UWP ephemeral Dev Mode signing' `
+        -CertStoreLocation 'Cert:\CurrentUser\My' `
+        -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+    & $SignTool sign /fd SHA256 /sha1 $Certificate.Thumbprint $MsixPath
+    if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit $LASTEXITCODE" }
+    $SigningThumbprint = $Certificate.Thumbprint
+    $Signature = Get-AuthenticodeSignature $MsixPath
+    if ($null -eq $Signature.SignerCertificate -or $Signature.SignerCertificate.Thumbprint -ne $SigningThumbprint) {
+        throw 'Signed MSIX signer certificate does not match the ephemeral certificate.'
+    }
+    $CerPath = Join-Path $BuildRoot 'DW1UWP-dev.cer'
+    [IO.File]::WriteAllBytes($CerPath, $Certificate.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Cert))
+} finally {
+    if ($null -ne $Certificate) {
+        Remove-Item -Path "Cert:\CurrentUser\My\$($Certificate.Thumbprint)" -Force
+        $Certificate.Dispose()
+    }
+}
+Add-Content -Path $BuildInfoPath -Value @(
+    'signing=ephemeral CI certificate; non-exportable private key removed',
+    "signingThumbprint=$SigningThumbprint",
+    'signingScope=Dev Mode only; install the matching public CER with this build'
+)
 
 $SumsPath = Join-Path $BuildRoot 'SHA256SUMS.txt'
 $SumLines = foreach ($file in @($MsixPath, $CerPath, $FrameworkOut, $BuildInfoPath)) {

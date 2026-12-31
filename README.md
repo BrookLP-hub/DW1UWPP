@@ -43,19 +43,19 @@ collected from `LocalState` through the authenticated Device Portal.
 The x64 VCLibs framework is verified, bundled with the release, and declared as
 a package dependency.
 
-## One-time signing setup
+## Dev Mode signing — no local setup
 
-Run this on a trusted Windows machine with GitHub CLI authenticated. It creates
-a new self-signed identity, sends the PFX and password directly to GitHub
-Actions secrets, and keeps the local password file outside the repository:
+Each Windows CI build creates a new self-signed certificate directly on the
+runner. Its private key is **non-exportable** and the certificate is removed
+from the runner certificate store in `finally` cleanup. No PFX, password,
+signing secrets, Android shell, or trusted Windows PC is required. Only the
+public `DW1UWP-dev.cer` is exported with the build artifacts; the SCUWPP
+signing identity is not reused.
 
-```powershell
-& tools\setup-signing.ps1 -Repo 'BrookLP-hub/DW1UWPP'
-```
-
-The script does not print the password or private key. Protect the output
-directory and never commit `*.pfx`, `*.p12`, `password.txt`, or the CER. The
-SCUWPP signing identity is not reused.
+This is deliberately a **Dev Mode-only, ephemeral identity**, not a persistent
+release identity. Every build has a different certificate, so the matching
+public CER must be installed together with that build. A persistent identity
+for wider distribution would require a separate, explicitly approved design.
 
 ## Build
 
@@ -65,11 +65,10 @@ artifact-only build. Set it to `true` only for an intentional non-draft
 `dw1-<shortsha>` release containing the MSIX, public CER, VCLibs, build info,
 and `SHA256SUMS.txt`.
 
-For a local Windows build:
+A local Windows build uses the same ephemeral signing path and needs no
+certificate environment variables:
 
 ```powershell
-$env:DW1UWP_PFX_PATH = 'C:\private\DW1UWP-dev.pfx'
-$env:DW1UWP_PFX_PASSWORD = '<local-password>'
 & app\scripts\build-windows.ps1 `
   -RepoRoot (Get-Location) `
   -OutDir "$PWD\app\build\layout" `

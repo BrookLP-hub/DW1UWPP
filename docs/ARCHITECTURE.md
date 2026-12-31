@@ -118,11 +118,13 @@ The following SCUWPP infrastructure is reused unchanged. SCUWPP itself is **not*
   the authenticated Device Portal pull from `LocalState`, with no broad listener.
 - **Dev Home `App type: Game`** for the 5120 MB memory governor (vs ~1 GB App Mode).
 - **GitHub Actions `windows-latest` build**: manual `workflow_dispatch` with
-  `publish_release` (default `false`); PFX + password injected as Actions secrets
-  (`*_PFX`, `*_PFX_PASSWORD`); `makeappx pack` + `signtool sign /fd SHA256`; public
-  `.cer` generated from the PFX at build time; VCLibs framework + SHA-256 attached to a
-  non-draft release. **New secrets with a fresh identity** — the historical SCUWPP signing
-  key is treated as compromised and must not be reused.
+  `publish_release` (default `false`) and **no signing secrets or local setup**. Each run
+  creates a fresh self-signed `CN=DW1UWP Dev` certificate with a **non-exportable** private
+  key, signs via `makeappx pack` + `signtool sign /fd SHA256 /sha1`, exports only the public
+  `.cer`, and removes the certificate/private key in `finally` cleanup. This ephemeral
+  identity is **Dev Mode only**: every build needs its matching CER installed and is not a
+  persistent release identity. VCLibs framework + SHA-256 are attached to a non-draft
+  release. The historical SCUWPP signing key is not reused.
 - **Hash-pinned dependency fetch at build time** (Corretto-style): every external archive
   verified by SHA-256 before use; no binaries committed.
 - **Forbidden-asset scan** of the final layout before packing (no ISO/BIN/CUE/ROM/
@@ -241,7 +243,8 @@ effort.
 
 - **Phase 1 (implementation in progress):** Separate `DW1UWP` MSIX via `windows-latest` +
   `dw1-<shortsha>` + `sc-console` profile + `DW1UWP-RUNTIME-OK` /
-  `DW1UWP-FATAL: <reason>`. Signing secrets, CI and Xbox evidence remain pending.
+  `DW1UWP-FATAL: <reason>`. CI uses ephemeral non-exportable Dev Mode signing without
+  local secrets; Windows CI and Xbox evidence remain pending.
 - **Phase 2:** Provisioning `SLUS-01032` (2352-byte BIN/CUE) into `LocalState/discs/`,
   result JSON with frame counter, non-black brightness check, audio tick, RAM usage +
   `DW1UWP-BOOT-PASS`.
