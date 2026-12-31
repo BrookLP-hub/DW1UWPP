@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "App.h"
+#include "GraphicsProbe.h"
 #include "Logger.h"
 #include "RuntimeProbe.h"
 
@@ -12,9 +13,6 @@ using namespace winrt::Windows::UI::Xaml;
 
 namespace {
 
-winrt::Windows::UI::Xaml::Controls::TextBlock g_status{nullptr};
-winrt::Windows::UI::Core::CoreDispatcher g_dispatcher{nullptr};
-
 LONG WINAPI logUnhandledException(EXCEPTION_POINTERS* exception) {
     const EXCEPTION_RECORD& record = *exception->ExceptionRecord;
     LOG("[crash] unhandled exception code=0x%08lX address=%p flags=0x%08lX",
@@ -23,21 +21,11 @@ LONG WINAPI logUnhandledException(EXCEPTION_POINTERS* exception) {
 }
 
 std::string narrow(const std::wstring& w) {
-    const int n = ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string s((size_t)(n > 0 ? n - 1 : 0), '\0');
-    if (n > 0) ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), -1, s.data(), n, nullptr, nullptr);
+    if (w.empty()) return {};
+    const int n = ::WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string s((size_t)(n > 0 ? n : 0), '\0');
+    if (n > 0) ::WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), s.data(), n, nullptr, nullptr);
     return s;
-}
-
-void setStatus(const std::string& value) {
-    try {
-        if (!g_status || !g_dispatcher) return;
-        const auto text = winrt::to_hstring(value);
-        g_dispatcher.RunAsync(winrt::Windows::UI::Core::CoreDispatcherPriority::Normal, [text]() {
-            if (g_status) g_status.Text(text);
-        });
-    } catch (...) {
-    }
 }
 
 }
@@ -51,13 +39,11 @@ void App::OnLaunched(
     LOG("=== DW1UWP activation start ===");
 
     auto window = Window::Current();
-    winrt::Windows::UI::Xaml::Controls::TextBlock statusText;
-    statusText.Text(L"DW1UWP runtime probe\nActivating...");
-    statusText.FontSize(28);
-    window.Content(statusText);
+    winrt::Windows::UI::Xaml::Controls::SwapChainPanel panel;
+    panel.Width(1920);
+    panel.Height(1080);
+    window.Content(panel);
     window.Activate();
-    g_status = statusText;
-    g_dispatcher = window.Dispatcher();
     LOG("DW1UWP-STAGE activation-complete");
 
     std::wstring pkgRoot;
@@ -71,7 +57,10 @@ void App::OnLaunched(
         LOG("[fs] WinRT path query threw hr=0x%08lX", (unsigned long)e.code().value);
     }
 
-    std::thread([localState]() { RuntimeProbe::run(localState, &setStatus); }).detach();
+    const auto graphics = GraphicsProbe::start(panel);
+    std::thread([localState, graphics]() {
+        RuntimeProbe::run(localState, graphics, nullptr);
+    }).detach();
 }
 
 }

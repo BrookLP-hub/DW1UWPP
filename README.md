@@ -1,18 +1,21 @@
 # DW1UWP
 
-Private Xbox Series S Dev Mode / UWP porting project for **Digimon World 1**,
-US NTSC `SLUS-01032`. The selected foundation is **Option 1** from
+Xbox Series S Dev Mode / UWP porting project for **Digimon World 1**,
+US NTSC `SLUS-01032`. The current probe is game-code-free. The selected foundation is **Option 1** from
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): `dw_decomp` plus the
 `dw1-silicon`/`dw-vita` design, with original host code kept proprietary and
 private.
 
 ## Phase 1 status
 
-The current app is a **runtime smoke probe**, not a game and not an emulator.
-It contains no disc image, extracted game data, recompiled game code, mods, or
-HD assets. It activates a small UWP window, starts work only after activation,
-and checks:
+The current app is a **runtime and hardware-graphics smoke probe**, not a game
+and not an emulator. It contains no disc image, extracted game data, recompiled
+game code, mods, or HD assets. It activates a 1920x1080 `SwapChainPanel`, creates
+a hardware-only D3D11 device and a composition swapchain, clears every frame to
+RGB `(32, 96, 160)`, and completes the first `Present` before runtime checks:
 
+- hardware D3D11 device creation, with no WARP fallback;
+- composition swapchain creation and repeated `Present` with a frame counter;
 - writable/readable `LocalState`;
 - memory information and the UWP memory limit;
 - `Windows.Gaming.Input.Gamepad` enumeration;
@@ -20,11 +23,15 @@ and checks:
 
 - **[Inspected/Linux]** Sources, manifests, assets, workflow, and privacy rules were
   statically checked in the sandbox.
-- **[CI/Windows]** [Run 52893390119](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52893390119)
-  compiled, packed, and signed code commit `e6581b2`; artifact SHA-256 digests,
-  the public CER/thumbprint, MSIX content, and signature presence were verified.
-- **[Xbox]** No physical installation, activation, visible output, input, audio,
-  or gameplay has been verified yet.
+- **[CI/Windows]** [Run 52895426611](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52895426611)
+  compiled, packed, and signed the previous text-only commit `266546a`; artifact
+  SHA-256 digests, the public CER/thumbprint, MSIX content, and signature presence
+  were verified. The new D3D11 path still needs its own Windows build.
+- **[Xbox]** Package `0.1.5.0` from `266546a` returned
+  `DW1UWP-RUNTIME-OK memoryLimitMB=5120 gamepads=0 localState=PASS`, but it had no
+  explicit D3D11/swapchain code and its screenshot failed with `0x80070057`.
+  The new hardware-graphics path has not yet been installed or verified on Xbox.
+  No input, audio, or gameplay has been verified.
 
 A successful build, automation `ok=true`, or frame counter must never be
 described as proof that the game runs.
@@ -41,6 +48,13 @@ files to its own `LocalState`:
 | `dw1-result.txt` | Final `DW1UWP-RUNTIME-OK ...` or `DW1UWP-FATAL: <reason>` marker |
 | `dw1-write-test.tmp` | Small LocalState write/read probe artifact |
 | `dw1-probe-mode.txt` | Optional automation mode file; `boot` is reserved for Phase 2 |
+
+Graphics initialization logs `D3D11-INIT`, `SWAPCHAIN-OK`, `PRESENT count=N`, and
+`DW1UWP-GRAPHICS-OK` only after a successful hardware `Present`. The final marker
+has the form `DW1UWP-RUNTIME-OK ... localState=PASS graphics=PASS presentCount=N`.
+Any initialization failure writes `DW1UWP-FATAL: <reason>` instead. A screenshot
+failure is reported separately and is not relabeled as proof or disproof of
+presentation without inspecting these markers.
 
 The manifest declares `expandedResources` for Xbox game mode. It deliberately
 does **not** declare `codeGeneration` or a network listener capability: Phase 1
