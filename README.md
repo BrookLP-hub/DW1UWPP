@@ -18,10 +18,16 @@ and checks:
 - `Windows.Gaming.Input.Gamepad` enumeration;
 - creation of the automation result file.
 
-**Verification label: [Inspected].** The sources and manifests have been
-statically inspected in the sandbox. No Windows CI build or physical Xbox run
-has been performed yet. A successful build, automation `ok=true`, or frame
-counter must never be described as proof that the game runs.
+- **[Inspected/Linux]** Sources, manifests, assets, workflow, and privacy rules were
+  statically checked in the sandbox.
+- **[CI/Windows]** [Run 52893390119](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52893390119)
+  compiled, packed, and signed code commit `e6581b2`; artifact SHA-256 digests,
+  the public CER/thumbprint, MSIX content, and signature presence were verified.
+- **[Xbox]** No physical installation, activation, visible output, input, audio,
+  or gameplay has been verified yet.
+
+A successful build, automation `ok=true`, or frame counter must never be
+described as proof that the game runs.
 
 ## Result contract
 

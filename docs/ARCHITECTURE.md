@@ -1,7 +1,8 @@
 # DW1UWP — Architecture Decision Record (ADR)
 
 **Status:** Phase 0 complete — **Decision: Option 1** (see §4). Phase 1 implementation is
-in progress; Windows CI and physical Xbox verification are still pending.
+in progress; Windows CI run 52893390119 passed for code commit `e6581b2`, while physical
+Xbox verification is still pending.
 **Date:** 2026-12-31
 **Decided by:** user, 2026-12-31 (Option 1; own code proprietary/no license; fully private project)
 **Target:** Digimon World 1 (PS1, US NTSC `SLUS-01032`, Redump raw 2352-byte BIN/CUE,
@@ -245,7 +246,8 @@ effort.
 - **Phase 1 (implementation in progress):** Separate `DW1UWP` MSIX via `windows-latest` +
   `dw1-<shortsha>` + `sc-console` profile + `DW1UWP-RUNTIME-OK` /
   `DW1UWP-FATAL: <reason>`. CI uses ephemeral non-exportable Dev Mode signing without
-  local secrets; Windows CI and Xbox evidence remain pending.
+  local secrets; run 52893390119 passed for code commit `e6581b2`, but Xbox evidence
+  remains pending.
 - **Phase 2:** Provisioning `SLUS-01032` (2352-byte BIN/CUE) into `LocalState/discs/`,
   result JSON with frame counter, non-black brightness check, audio tick, RAM usage +
   `DW1UWP-BOOT-PASS`.
