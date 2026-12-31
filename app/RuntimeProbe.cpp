@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "RuntimeProbe.h"
+#include "DiscProbe.h"
 #include "GraphicsProbe.h"
 #include "Logger.h"
 
@@ -116,6 +117,14 @@ void run(const std::wstring& localState, const GraphicsProbe::Result& graphics,
         }
         LOG("DW1UWP-STAGE localstate-pass");
 
+        status(statusHandler, "DW1UWP: verifying SLUS-01032 disc");
+        const auto disc = DiscProbe::verify(stateDir);
+        if (!disc.ok) {
+            fail(stateDir, statusHandler, "disc verification failed: " + disc.error);
+            return;
+        }
+        LOG("DW1UWP-STAGE disc-pass");
+
         MEMORYSTATUSEX ms{};
         ms.dwLength = sizeof(ms);
         if (!::GlobalMemoryStatusEx(&ms)) {
@@ -140,7 +149,7 @@ void run(const std::wstring& localState, const GraphicsProbe::Result& graphics,
 
         char marker[512];
         std::snprintf(marker, sizeof(marker),
-                      "DW1UWP-RUNTIME-OK memoryLimitMB=%llu gamepads=%u localState=PASS graphics=PASS presentCount=%llu",
+                      "DW1UWP-RUNTIME-OK memoryLimitMB=%llu gamepads=%u localState=PASS disc=PASS graphics=PASS presentCount=%llu",
                       limit / (1024 * 1024), gamepadCount,
                       GraphicsProbe::presentCount());
         LOG("%s", marker);

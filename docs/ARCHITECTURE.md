@@ -1,8 +1,10 @@
 # DW1UWP — Architecture Decision Record (ADR)
 
-**Status:** Phase 0 complete — **Decision: Option 1** (see §4). Phase 1 implementation is
-in progress; Windows CI run 52893390119 passed for code commit `e6581b2`, while physical
-Xbox verification is still pending.
+**Status:** Phase 0 complete — **Decision: Option 1** (see §4). Phase 1 runtime and
+hardware-graphics verification is complete on Xbox. Phase 2 local disc identity,
+CRC32/SHA-1 and ISO9660 boot-name verification is complete on Xbox; the Option-1
+engine vertical slice is stopped at the mandatory privacy gate. See
+[ENGINE_BOOT.md](ENGINE_BOOT.md).
 **Date:** 2026-12-31
 **Decided by:** user, 2026-12-31 (Option 1; own code proprietary/no license; fully private project)
 **Target:** Digimon World 1 (PS1, US NTSC `SLUS-01032`, Redump raw 2352-byte BIN/CUE,
@@ -132,15 +134,14 @@ The following SCUWPP infrastructure is reused unchanged. SCUWPP itself is **not*
 - **Forbidden-asset scan** of the final layout before packing (no ISO/BIN/CUE/ROM/
   extracted assets/gfx/mods in the MSIX).
 
-### 3.2 Renderer direction (from SCUWPP `docs/renderer-direction.md`)
+### 3.2 Renderer direction (current DW1UWP evidence)
 
-- **SDL3-UWP + Mesa-UWP WGL (desktop OpenGL) via the pinned Microsoft-signed DXIL**
-  dependency — **proven on physical Xbox Series S** (Spike 4 tags). This directly
-  contradicts `bloody-roar-2-xbox`'s "no OpenGL in the App Container" finding; SCUWPP's
-  hardware evidence takes precedence for this project. Option 2's software-rasterizer
-  default is therefore **not** accepted — the Mesa-UWP/DXIL path is the renderer for
-  either option.
-- Pinned DXIL from `worleydl/uwp-dep` (SHA-256 + Authenticode verified in CI).
+- **Hardware D3D11 + XAML composition swapchain** is the proven DW1UWP path. Release
+  `dw1-0452a35` reached 60 hardware `Present` calls on Xbox Series S and produced a
+  user-confirmed solid-blue Device Portal screenshot.
+- Desktop OpenGL/Mesa is **not** inherited by DW1UWP. SCUWPP and its ANGLE/Mesa setup
+  remain untouched; any future ANGLE use would require a separate decision.
+- The later PS1 software GPU will present its frames through the existing D3D11 host.
 - Store CRT (`*_APP.dll`) only; never rename/substitute a desktop CRT DLL.
 
 ### 3.3 sc-console test-runner contract (from `Vibe-Brook-Public/sc-console`)
@@ -210,9 +211,9 @@ The following SCUWPP infrastructure is reused unchanged. SCUWPP itself is **not*
   the user stated licensing is not a deciding factor. Repo and releases stay private once
   built C code contains game code; only a game-code-free build recipe could ever be
   published.
-- **Renderer/SDL:** SCUWPP-proven stack — SDL3-UWP + Mesa-UWP WGL (desktop OpenGL) via
-  pinned DXIL, non-XAML C++/WinRT host, App Container CRT. (The `bloody-roar-2-xbox`
-  software-rasterizer/SDL2 route is not used.)
+- **Renderer:** hardware D3D11 composition swapchain, proven on the physical target;
+  C++/WinRT host and App Container CRT. Desktop OpenGL/Mesa and the
+  `bloody-roar-2-xbox` software-rasterizer/SDL2 route are not used.
 - **Accepted cost:** Vice 2.2, Maeson 1.09a and DW 1.5 are binary patches and must be
   **ported to source level** (data importer + logic reimplementation against the
   decompilation). This is the largest work package and is scheduled in Phase 4 with
@@ -243,14 +244,15 @@ effort.
 
 ## 6. Phases after approval (summary)
 
-- **Phase 1 (implementation in progress):** Separate `DW1UWP` MSIX via `windows-latest` +
+- **Phase 1 (complete):** Separate `DW1UWP` MSIX via `windows-latest` +
   `dw1-<shortsha>` + `sc-console` profile + `DW1UWP-RUNTIME-OK` /
-  `DW1UWP-FATAL: <reason>`. CI uses ephemeral non-exportable Dev Mode signing without
-  local secrets; run 52893390119 passed for code commit `e6581b2`, but Xbox evidence
-  remains pending.
-- **Phase 2:** Provisioning `SLUS-01032` (2352-byte BIN/CUE) into `LocalState/discs/`,
-  result JSON with frame counter, non-black brightness check, audio tick, RAM usage +
-  `DW1UWP-BOOT-PASS`.
+  `DW1UWP-FATAL: <reason>`. Hardware D3D11 presentation and the Device Portal
+  screenshot were verified on Xbox with `dw1-0452a35`.
+- **Phase 2 (in progress):** Provisioning `SLUS-01032` (2352-byte BIN/CUE) into
+  `LocalState/discs/` and local CRC32/SHA-1/ISO9660 verification are complete on
+  Xbox with `dw1-30b9257`. Result-JSON collection in sc-console, non-black brightness
+  check, audio tick and `DW1UWP-BOOT-PASS` remain; RAM usage and frame counter are
+  already logged.
 - **Phase 3:** XInput, `OnSuspending` save flush, HDMI resolution, checklist for
   Brains-freeze/championships/digivolution + human visual check on Poco X6/TV.
 - **Phase 4:** Separate profiles Clean / Vice 2.2 / Maeson 1.09a / 1.5 (hash check,

@@ -9,6 +9,7 @@ $PSDefaultParameterValues['*:ErrorAction'] = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $App = Join-Path $RepoRoot 'app'
+$Native = Join-Path $RepoRoot 'native'
 $Work = "$OutDir.work"
 $Gen = Join-Path $Work 'gen'
 $ObjDir = Join-Path $Work 'obj'
@@ -135,10 +136,14 @@ if (-not (Test-Path "$Gen\App.g.h") -or -not (Test-Path "$Gen\module.g.cpp")) {
 Write-Host '=== 4. Compile and link DW1UWP.exe ==='
 $Sources = @(
     "$App\App.cpp",
+    "$App\DiscProbe.cpp",
     "$App\GraphicsProbe.cpp",
     "$App\Logger.cpp",
     "$App\RuntimeProbe.cpp",
-    "$App\module.cpp"
+    "$App\WindowsFileSource.cpp",
+    "$App\module.cpp",
+    "$Native\src\disc.cpp",
+    "$Native\src\hash.cpp"
 )
 $CommonArgs = @(
     '/nologo', '/W3', '/EHsc', '/std:c++20', '/MD',
@@ -146,6 +151,7 @@ $CommonArgs = @(
     '/DUNICODE', '/D_UNICODE', '/DWIN32_LEAN_AND_MEAN', '/DNOMINMAX',
     "/I$Gen",
     "/I$App",
+    "/I$Native\include",
     "/I$SdkInclude\um",
     "/I$SdkInclude\shared",
     "/I$SdkInclude\winrt",
@@ -207,6 +213,7 @@ $BuildInfo = @(
     'capabilities=expandedResources',
     'codeGeneration=false',
     'resultFile=dw1-result.txt',
+    'discResultFile=dw1-disc-result.json',
     'logFile=dw1.log',
     'assetScan=PENDING',
     'verification=Windows CI build only; not console-verified'
