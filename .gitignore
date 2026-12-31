@@ -10,3 +10,7 @@ app/build/
 *.rom
 *.key
 password.txt
+packs/
+native/build/
+*.dw1hd
+*.mcd

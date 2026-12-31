@@ -17,12 +17,14 @@ RGB `(32, 96, 160)`, and completes the first `Present` before runtime checks:
 - hardware D3D11 device creation, with no WARP fallback;
 - composition swapchain creation and repeated `Present` with a frame counter;
 - writable/readable `LocalState`;
+- local `SLUS-01032` BIN/CUE identity, CRC32, SHA-1 and ISO9660 boot-name checks;
 - memory information and the UWP memory limit;
 - `Windows.Gaming.Input.Gamepad` enumeration;
 - creation of the automation result file.
 
 - **[Inspected/Linux]** Sources, manifests, assets, workflow, and privacy rules were
-  statically checked in the sandbox.
+  statically checked in the sandbox. Portable disc/hash tests pass normally and with
+  ASan/UBSan; the new UWP disc path still needs its own CI and Xbox evidence.
 - **[CI/Windows]** [Run 52917326653](https://github.com/BrookLP-hub/DW1UWPP/actions/runs/52917326653)
   compiled, packed, signed, and published code commit `0452a35` as non-draft
   release `dw1-0452a35`. All five published assets were downloaded again and
@@ -54,15 +56,18 @@ files to its own `LocalState`:
 | --- | --- |
 | `dw1.log` | Timestamped stage markers and diagnostics; collected through the authenticated Device Portal |
 | `dw1-result.txt` | Final `DW1UWP-RUNTIME-OK ...` or `DW1UWP-FATAL: <reason>` marker |
+| `dw1-disc-result.json` | Local BIN/CUE size, sector count, CRC32, SHA-1, boot name and error result |
 | `dw1-write-test.tmp` | Small LocalState write/read probe artifact |
 | `dw1-probe-mode.txt` | Optional automation mode file; `boot` is reserved for Phase 2 |
 
 Graphics initialization logs `D3D11-INIT`, `SWAPCHAIN-OK`, `PRESENT count=N`, and
-`DW1UWP-GRAPHICS-OK` only after a successful hardware `Present`. The final marker
-has the form `DW1UWP-RUNTIME-OK ... localState=PASS graphics=PASS presentCount=N`.
-Any initialization failure writes `DW1UWP-FATAL: <reason>` instead. A screenshot
-failure is reported separately and is not relabeled as proof or disproof of
-presentation without inspecting these markers.
+`DW1UWP-GRAPHICS-OK` only after a successful hardware `Present`. The current engine
+branch also streams `LocalState/discs/` locally and writes `dw1-disc-result.json`;
+it never reads the 381 MB BIN back through Device Portal. The final marker has the
+form `DW1UWP-RUNTIME-OK ... localState=PASS disc=PASS graphics=PASS presentCount=N`.
+Any initialization or disc-verification failure writes `DW1UWP-FATAL: <reason>`
+instead. A screenshot failure is reported separately and is not relabeled as proof
+or disproof of presentation without inspecting these markers.
 
 The manifest declares `expandedResources` for Xbox game mode. It deliberately
 does **not** declare `codeGeneration` or a network listener capability: Phase 1
