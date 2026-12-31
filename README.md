@@ -60,7 +60,8 @@ for wider distribution would require a separate, explicitly approved design.
 ## Build
 
 The workflow [.github/workflows/dw1-build.yml](.github/workflows/dw1-build.yml)
-runs manually on `windows-latest`. Leave `publish_release=false` for an
+runs on `windows-latest` for pull requests (artifacts only) and via manual
+`workflow_dispatch`. For manual builds, leave `publish_release=false` for an
 artifact-only build. Set it to `true` only for an intentional non-draft
 `dw1-<shortsha>` release containing the MSIX, public CER, VCLibs, build info,
 and `SHA256SUMS.txt`.

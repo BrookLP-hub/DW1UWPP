@@ -117,8 +117,9 @@ The following SCUWPP infrastructure is reused unchanged. SCUWPP itself is **not*
   optional LAN sidecar; DW1 Phase 1 intentionally omits that capability and uses only
   the authenticated Device Portal pull from `LocalState`, with no broad listener.
 - **Dev Home `App type: Game`** for the 5120 MB memory governor (vs ~1 GB App Mode).
-- **GitHub Actions `windows-latest` build**: manual `workflow_dispatch` with
-  `publish_release` (default `false`) and **no signing secrets or local setup**. Each run
+- **GitHub Actions `windows-latest` build**: pull-request builds are artifact-only; manual
+  `workflow_dispatch` has `publish_release` (default `false`) and **no signing secrets or
+  local setup**. The release step requires both manual dispatch and explicit opt-in. Each run
   creates a fresh self-signed `CN=DW1UWP Dev` certificate with a **non-exportable** private
   key, signs via `makeappx pack` + `signtool sign /fd SHA256 /sha1`, exports only the public
   `.cer`, and removes the certificate/private key in `finally` cleanup. This ephemeral
